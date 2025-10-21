@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Equation solver</title>
+<style>
+body{font-family:Arial;background:#f5f5f5;display:flex;justify-content:center;align-items:flex-start;padding:20px;gap:20px;}
+#chatContainer{width:400px;background:#fff;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,0.3);display:flex;flex-direction:column;overflow:hidden;max-height:90vh;}
+#messages{flex:1;padding:10px;overflow-y:auto;border-bottom:1px solid #ddd;}
+.message{margin:5px 0;padding:8px 12px;border-radius:10px;max-width:80%;word-wrap:break-word;}
+.user{background:#28a745;color:#fff;align-self:flex-end;}
+.bot{background:#eee;color:#000;align-self:flex-start;}
+.message img,.message iframe,.message pre{max-width:100%;margin-top:5px;border-radius:5px;}
+#inputArea{display:flex;margin-top:5px;gap:5px;}
+#inputArea input[type="text"]{flex:1;padding:10px;border:none;border-top:1px solid #ddd;font-size:16px;}
+#inputArea button{padding:10px 15px;border:none;background:#28a745;color:#fff;cursor:pointer;}
+#inputArea input[type="file"]{display:none;}
+#previewContainer{width:400px;max-height:90vh;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,0.3);padding:10px;display:flex;flex-direction:column;}
+#previewIframe{width:100%;height:300px;border:none;margin-top:10px;}
+#codeEditor{width:100%;height:150px;margin-top:10px;font-family:monospace;}
+#updateBtn,#downloadBtn,#uploadBtn{padding:5px 10px;background:#28a745;color:#fff;border:none;margin-top:5px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div id="chatContainer">
+<div id="messages"></div>
+<div id="inputArea">
+<input type="text" id="userInput" placeholder="اكتب سؤالك...">
+<button id="sendBtn">إرسال</button>
+<button id="uploadBtn">رفع صورة</button>
+<input type="file" id="imageInput" accept="image/*">
+</div>
+</div>
+<script>
+const messages=document.getElementById('messages');
+const userInput=document.getElementById('userInput');
+const sendBtn=document.getElementById('sendBtn');
+const previewIframe=document.getElementById('previewIframe');
+const codeEditor=document.getElementById('codeEditor');
+const updateBtn=document.getElementById('updateBtn');
+const downloadBtn=document.getElementById('downloadBtn');
+const uploadBtn=document.getElementById('uploadBtn');
+const imageInput=document.getElementById('imageInput');
+
+function addMessage(text,sender,content=null){
+const msg=document.createElement('div');msg.className='message '+sender;msg.textContent=text;
+if(content){
+if(content.type==="image"){const img=document.createElement('img');img.src=content.src;msg.appendChild(img);}
+else if(content.type==="code"){const pre=document.createElement('pre');pre.textContent=content.code;msg.appendChild(pre);}
+else if(content.type==="iframe"){const iframe=document.createElement('iframe');iframe.srcdoc=content.srcdoc;iframe.style.width="100%";iframe.style.height="300px";msg.appendChild(iframe);}
+}
+messages.appendChild(msg);messages.scrollTop=messages.scrollHeight;
+}
+
+function botReply(input){
+input=input.toLowerCase().trim();
+if(input.includes("مرحبا")||input.includes("hello")) return "مرحبا! كيف يمكنني مساعدتك اليوم؟";
+if(input.includes("وداعا")||input.includes("مع السلامة")) return "وداعا! أتمنى لك يوما سعيدًا.";
+if(input.includes("كيف حالك")) return "أنا بخير، شكرا لسؤالك! وأنت؟";
+if(input.includes("اسمك")) return "أنا بوت HTML محلي.";
+let mathMatch=input.match(/(\d+(\.\d+)?)\s*([\+\-\*\/])\s*(\d+(\.\d+)?)/);
+if(mathMatch){let a=parseFloat(mathMatch[1]);let op=mathMatch[3];let b=parseFloat(mathMatch[4]);switch(op){case '+':return `النتيجة: ${a+b}`;case '-':return `النتيجة: ${a-b}`;case '*':return `النتيجة: ${a*b}`;case '/':return `النتيجة: ${a/b}`;}}
+if(input.includes("صورة")) return {type:"image",src:"https://picsum.photos/200/150?random="+Math.floor(Math.random()*1000)};
+if(input.includes("اعمل موقع")||input.includes("website")){
+const code=`<!DOCTYPE html><html lang="ar"><head><meta charset="UTF-8"><title>موقعي</title><style>body{font-family:Arial;text-align:center;background:#f0f0f0;}h1{color:#28a745;}button{padding:10px 20px;background:#28a745;color:#fff;border:none;cursor:pointer;}img{max-width:100%;margin-top:10px;}</style></head><body><h1>مرحبا بك في موقعي!</h1><p>هذا مثال لموقع HTML + CSS جاهز.</p><button onclick="alert('تم الضغط!')">جرب الزر</button></body></html>`;
+previewIframe.srcdoc=code;codeEditor.value=code;return {type:"code",code:code};
+}
+// قائمة ردود عامة لأي سؤال
+const genericReplies=[
+"هذا موضوع ممتع! حاول التوسع فيه.",
+"لست متأكد تمامًا، لكن يمكنك البحث أكثر.",
+"ماذا تقصد بذلك؟ هل يمكنك التوضيح؟",
+"حسنًا، سأحاول مساعدتك قدر الإمكان.",
+"المعرفة قوة! حاول دائمًا التعلم والتجربة."
+];
+return genericReplies[Math.floor(Math.random()*genericReplies.length)];
+}
+
+function sendMessage(){
+const text=userInput.value.trim();
+if(!text) return;
+addMessage(text,'user');
+userInput.value='';
+setTimeout(()=>{
+const reply=botReply(text);
+if(typeof reply==='string') addMessage(reply,'bot');
+else addMessage("تم إنشاء محتوى:",'bot',reply);
+},200);
+}
+
+sendBtn.addEventListener('click',sendMessage);
+userInput.addEventListener('keypress',e=>{if(e.key==='Enter') sendMessage();});
+
+// رفع الصور
+uploadBtn.addEventListener('click',()=>{imageInput.click();});
+imageInput.addEventListener('change',e=>{
+const file=e.target.files[0];
+if(file){
+const reader=new FileReader();
+reader.onload=function(evt){
+addMessage("صورة تم رفعها:",'user',{type:"image",src:evt.target.result});
+};
+reader.readAsDataURL(file);
+}});
+
+// معاينة وتحميل
+updateBtn.addEventListener('click',()=>{previewIframe.srcdoc=codeEditor.value;});
+downloadBtn.addEventListener('click',()=>{
+const blob=new Blob([codeEditor.value],{type:"text/html"});
+const link=document.createElement('a');
+link.href=URL.createObjectURL(blob);
+link.download="website.html";
+link.click();
+});
+</script>
+</body>
+</html>
